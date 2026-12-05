@@ -1,0 +1,6 @@
+@NutriPlan_HostAddress = http://localhost:5247
+
+GET {{NutriPlan_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
