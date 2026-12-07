@@ -1,15 +1,15 @@
-using Microsoft.OpenApi.Models;
+п»їusing Microsoft.OpenApi.Models;
 using System.Reflection;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Регистрация контроллеров
+// Р РµРіРёСЃС‚СЂР°С†РёСЏ РєРѕРЅС‚СЂРѕР»Р»РµСЂРѕРІ
 builder.Services.AddControllers();
 
-// Регистрация сервиса расчёта КБЖУ
+// Р РµРіРёСЃС‚СЂР°С†РёСЏ СЃРµСЂРІРёСЃР° СЂР°СЃС‡С‘С‚Р° РљР‘Р–РЈ
 builder.Services.AddScoped<NutriPlan.Services.CalculationService>();
 
-// Настройка Swagger
+// РќР°СЃС‚СЂРѕР№РєР° Swagger
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSwaggerGen(options =>
@@ -18,10 +18,10 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "NutriPlan API",
         Version = "v1",
-        Description = "REST API для расчёта калорийности, белков, жиров и углеводов блюд на основе их ингредиентов."
+        Description = "REST API РґР»СЏ СЂР°СЃС‡С‘С‚Р° РєР°Р»РѕСЂРёР№РЅРѕСЃС‚Рё, Р±РµР»РєРѕРІ, Р¶РёСЂРѕРІ Рё СѓРіР»РµРІРѕРґРѕРІ Р±Р»СЋРґ РЅР° РѕСЃРЅРѕРІРµ РёС… РёРЅРіСЂРµРґРёРµРЅС‚РѕРІ."
     });
 
-    // Подключение XML-документации
+    // РџРѕРґРєР»СЋС‡РµРЅРёРµ XML-РґРѕРєСѓРјРµРЅС‚Р°С†РёРё
     var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
     var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
 
@@ -30,13 +30,13 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
-// Подключение Swagger
+// РџРѕРґРєР»СЋС‡РµРЅРёРµ Swagger
 app.UseSwagger();
 
 app.UseSwaggerUI(options =>
 {
     options.SwaggerEndpoint("/swagger/v1/swagger.json", "NutriPlan API v1");
-    options.DocumentTitle = "NutriPlan — документация API";
+    options.DocumentTitle = "NutriPlan вЂ” РґРѕРєСѓРјРµРЅС‚Р°С†РёСЏ API";
 });
 
 app.UseHttpsRedirection();
