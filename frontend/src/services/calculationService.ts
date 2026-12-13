@@ -1,7 +1,9 @@
 import type { Ingredient } from '../types/Ingredient'
 import type { CalculationResult } from '../types/CalculationResult'
 
-const API_URL = import.meta.env.VITE_API_URL
+const API_URL = import.meta.env.DEV
+    ? (import.meta.env.VITE_API_URL || 'https://localhost:7223')
+    : ''
 
 export async function calculateDish(
   dishName: string,

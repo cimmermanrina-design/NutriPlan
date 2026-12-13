@@ -52,6 +52,10 @@ app.UseSwaggerUI(options =>
 
 app.UseHttpsRedirection();
 
+// Подключение клиентской части React
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.UseRouting();
 
 // Подключение CORS
@@ -59,6 +63,13 @@ app.UseCors("NutriPlanFrontend");
 
 app.UseAuthorization();
 
+// Подключение серверного API
 app.MapControllers();
+
+// Обработка неизвестных маршрутов API
+app.MapFallback("/api/{**path}", () => Results.NotFound());
+
+// Поддержка маршрутизации React
+app.MapFallbackToFile("index.html");
 
 app.Run();
