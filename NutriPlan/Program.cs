@@ -9,6 +9,17 @@ builder.Services.AddControllers();
 // Регистрация сервиса расчёта КБЖУ
 builder.Services.AddScoped<NutriPlan.Services.CalculationService>();
 
+// Настройка CORS
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("NutriPlanFrontend", policy =>
+    {
+        policy.WithOrigins("http://localhost:5173")
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
+
 // Настройка Swagger
 builder.Services.AddEndpointsApiExplorer();
 
@@ -40,6 +51,11 @@ app.UseSwaggerUI(options =>
 });
 
 app.UseHttpsRedirection();
+
+app.UseRouting();
+
+// Подключение CORS
+app.UseCors("NutriPlanFrontend");
 
 app.UseAuthorization();
 

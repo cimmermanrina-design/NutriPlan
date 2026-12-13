@@ -1,0 +1,78 @@
+@import '@fontsource-variable/unbounded';
+
+
+:root {
+  font-family: 'Unbounded Variable', sans-serif;
+font-weight: 300;
+  color: #292420;
+  background-color: #fcf9ed;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  /* Цветовая палитра */
+  --color-primary: #b51619;
+  --color-cream: #fcf9ed;
+  --color-burgundy: #641e23;
+  --color-white: #ffffff;
+  --color-text: #292420;
+  --color-muted: #81766f;
+  --color-border: #ded6c9;
+
+  /* Типографика */
+  --font-heading: 'Unbounded Variable', sans-serif;
+  --font-body: 'Unbounded Variable', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+::selection {
+  background: var(--color-primary);
+  color: var(--color-cream);
+}
