@@ -6,4 +6,7 @@ export interface Product {
   proteinsPer100g: number
   fatsPer100g: number
   carbsPer100g: number
+  brand?: string
+  imageUrl?: string | null
+  source?: string
 }

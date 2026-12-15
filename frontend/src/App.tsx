@@ -6,6 +6,7 @@ import ProductsPage from './pages/ProductsPage'
 import CalculatorPage from './pages/CalculatorPage'
 import HistoryPage from './pages/HistoryPage'
 import './App.css'
+import Footer from './components/Footer'
 
 function App() {
   const { pathname, hash } = useLocation()
@@ -32,6 +33,7 @@ function App() {
         <Route path="/calculator" element={<CalculatorPage />} />
         <Route path="/history" element={<HistoryPage />} />
       </Routes>
+      <Footer />
     </div>
   )
 }

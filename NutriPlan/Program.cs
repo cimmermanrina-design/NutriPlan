@@ -9,6 +9,19 @@ builder.Services.AddControllers();
 // Регистрация сервиса расчёта КБЖУ
 builder.Services.AddScoped<NutriPlan.Services.CalculationService>();
 
+// Регистрация сервиса внешнего API продуктов
+builder.Services.AddScoped<NutriPlan.Services.OpenFoodFactsService>();
+
+// Настройка клиента для Open Food Facts API
+builder.Services.AddHttpClient("OpenFoodFacts", client =>
+{
+    client.BaseAddress = new Uri("https://world.openfoodfacts.org/");
+    client.Timeout = TimeSpan.FromSeconds(15);
+
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("NutriPlan/1.0");
+    client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+});
+
 // Настройка CORS
 builder.Services.AddCors(options =>
 {

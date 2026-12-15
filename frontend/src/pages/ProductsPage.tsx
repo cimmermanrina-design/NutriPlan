@@ -1,8 +1,11 @@
-import { useState, useContext } from 'react'
+
+import { useState, useContext, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import ProductCard from '../components/ProductCard'
 import { products } from '../data/products'
 import { IngredientsContext } from '../context/IngredientsContext'
+import { searchProducts } from '../services/productService'
+import type { Product } from '../types/Product'
 
 const categories = [
   'Все продукты',
@@ -14,9 +17,25 @@ const categories = [
 ]
 
 function ProductsPage() {
+  const [mode, setMode] = useState<'local' | 'external'>('local')
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('Все продукты')
+
+  const [externalSearch, setExternalSearch] = useState('')
+  const [externalProducts, setExternalProducts] = useState<Product[]>([])
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [hasSearched, setHasSearched] = useState(false)
+
+  const requestRef = useRef<AbortController | null>(null)
+
   const context = useContext(IngredientsContext)
+
+  useEffect(() => {
+    return () => {
+      requestRef.current?.abort()
+    }
+  }, [])
 
   if (!context) {
     throw new Error('IngredientsProvider не подключён')
@@ -41,6 +60,51 @@ function ProductsPage() {
     return matchesSearch && matchesCategory
   })
 
+  async function handleExternalSearch() {
+    if (isLoading) return
+
+    setError('')
+
+    const query = externalSearch.trim()
+
+    if (query.length < 2 || query.length > 100) {
+      setError('Введите от 2 до 100 символов')
+      return
+    }
+
+    requestRef.current?.abort()
+
+    const controller = new AbortController()
+    requestRef.current = controller
+
+    setIsLoading(true)
+    setHasSearched(true)
+    setExternalProducts([])
+
+    try {
+      const result = await searchProducts(
+        query,
+        controller.signal
+      )
+
+      if (!controller.signal.aborted) {
+        setExternalProducts(result)
+      }
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Не удалось выполнить поиск'
+        )
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setIsLoading(false)
+      }
+    }
+  }
+
   return (
     <main
       className={`products-page ${
@@ -58,52 +122,180 @@ function ProductsPage() {
       </section>
 
       <section className="products-catalog">
-        <div className="catalog-controls">
-          <input
-            type="search"
-            className="product-search"
-            placeholder="Найти продукт..."
-            aria-label="Поиск продуктов"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
 
-          <div className="category-filters">
-            {categories.map((item) => (
-              <button
-                key={item}
-                type="button"
-                className={`category-button ${
-                  category === item ? 'active' : ''
-                }`}
-                onClick={() => setCategory(item)}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
+        <div className="catalog-mode-switch">
+          <button
+            type="button"
+            className={`category-button ${
+              mode === 'local' ? 'active' : ''
+            }`}
+            onClick={() => setMode('local')}
+          >
+            Каталог NutriPlan
+          </button>
+
+          <button
+            type="button"
+            className={`category-button ${
+              mode === 'external' ? 'active' : ''
+            }`}
+            onClick={() => setMode('external')}
+          >
+            Open Food Facts
+          </button>
         </div>
 
-        <div className="catalog-results">
-          Найдено продуктов: {filteredProducts.length}
-        </div>
-
-        {filteredProducts.length > 0 ? (
-          <div className="products-grid">
-            {filteredProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
+        {mode === 'local' ? (
+          <>
+            <div className="catalog-controls">
+              <input
+                type="search"
+                className="product-search"
+                placeholder="Найти продукт..."
+                aria-label="Поиск продуктов"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
               />
-            ))}
-          </div>
+
+              <div className="category-filters">
+                {categories.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    className={`category-button ${
+                      category === item ? 'active' : ''
+                    }`}
+                    onClick={() => setCategory(item)}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="catalog-results">
+              Найдено продуктов: {filteredProducts.length}
+            </div>
+
+            {filteredProducts.length > 0 ? (
+              <div className="products-grid">
+                {filteredProducts.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="catalog-empty">
+                <h2>Ничего не найдено</h2>
+                <p>
+                  Попробуй изменить запрос или выбрать другую категорию
+                </p>
+              </div>
+            )}
+          </>
         ) : (
-          <div className="catalog-empty">
-            <h2>Ничего не найдено</h2>
-            <p>
-              Попробуй изменить запрос или выбрать другую категорию
+          <>
+            <div className="external-search-description">
+              <h2>Больше продуктов — больше возможностей</h2>
+
+              <p>
+                Ищи продукты по названию или бренду
+                в международной базе Open Food Facts
+              </p>
+            </div>
+
+            <form
+              className="external-search-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                void handleExternalSearch()
+              }}
+            >
+              <input
+                type="search"
+                className="product-search"
+                placeholder="Например, Nutella или шоколад..."
+                aria-label="Поиск во внешней базе"
+                value={externalSearch}
+                maxLength={100}
+                disabled={isLoading}
+                onChange={(event) =>
+                  setExternalSearch(event.target.value)
+                }
+              />
+
+              <button
+                type="submit"
+                className="external-search-button"
+                disabled={isLoading}
+              >
+                {isLoading ? 'Ищем...' : 'Найти ↗'}
+              </button>
+            </form>
+
+            <p className="external-source">
+              Источник данных:{' '}
+              <a
+                href="https://world.openfoodfacts.org/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open Food Facts ↗
+              </a>
             </p>
-          </div>
+
+            {error && (
+              <div className="catalog-empty" role="alert">
+                <h2>Не удалось выполнить поиск</h2>
+                <p>{error}</p>
+              </div>
+            )}
+
+            {isLoading && (
+              <div className="catalog-empty" role="status">
+                <h2>Ищем продукты...</h2>
+                <p>Получаем данные из внешней базы</p>
+              </div>
+            )}
+
+            {!isLoading && !error && !hasSearched && (
+              <div className="catalog-empty">
+                <h2>Что будем искать?</h2>
+                <p>
+                  Введи название продукта и нажми «Найти»
+                </p>
+              </div>
+            )}
+
+            {!isLoading && !error && hasSearched && (
+              <>
+                <div className="catalog-results">
+                  Найдено продуктов: {externalProducts.length}
+                </div>
+
+                {externalProducts.length > 0 ? (
+                  <div className="products-grid">
+                    {externalProducts.map((product) => (
+                      <ProductCard
+                        key={product.id}
+                        product={product}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="catalog-empty">
+                    <h2>Ничего не найдено</h2>
+                    <p>
+                      Попробуй другое название или запрос
+                      на английском языке
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
+          </>
         )}
       </section>
 
