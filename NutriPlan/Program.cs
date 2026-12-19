@@ -1,5 +1,7 @@
 ﻿using Microsoft.OpenApi.Models;
 using System.Reflection;
+using Microsoft.EntityFrameworkCore;
+using NutriPlan.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,6 +10,40 @@ builder.Services.AddControllers();
 
 // Регистрация сервиса расчёта КБЖУ
 builder.Services.AddScoped<NutriPlan.Services.CalculationService>();
+
+// Регистрация сервиса идентификации посетителей
+builder.Services.AddScoped<NutriPlan.Services.VisitorService>();
+
+// Регистрация сервиса хранения блюд
+builder.Services.AddScoped<NutriPlan.Services.DishStorageService>(
+    provider => new NutriPlan.Services.DishStorageService(
+        provider.GetService<NutriPlanDbContext>()));
+
+// Регистрация сервиса кеширования продуктов
+builder.Services.AddScoped<NutriPlan.Services.ProductCacheService>(
+    provider => new NutriPlan.Services.ProductCacheService(
+        provider.GetService<NutriPlanDbContext>()));
+
+// Настройка подключения к PostgreSQL
+var connectionString =
+    builder.Configuration.GetConnectionString("NutriPlanDb");
+
+// Возможность включения и отключения базы данных
+var useDatabase = builder.Configuration.GetValue(
+    "Database:Enabled",
+    !string.IsNullOrWhiteSpace(connectionString));
+
+if (useDatabase)
+{
+    if (string.IsNullOrWhiteSpace(connectionString))
+    {
+        throw new InvalidOperationException(
+            "Не указана строка подключения к PostgreSQL.");
+    }
+
+    builder.Services.AddDbContext<NutriPlanDbContext>(options =>
+        options.UseNpgsql(connectionString));
+}
 
 // Регистрация сервиса внешнего API продуктов
 builder.Services.AddScoped<NutriPlan.Services.OpenFoodFactsService>();

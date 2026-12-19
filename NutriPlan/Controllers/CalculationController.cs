@@ -9,38 +9,42 @@ namespace NutriPlan.Controllers
     /// </summary>
     [ApiController]
     [Route("api/[controller]")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public class CalculationController : ControllerBase
     {
         private readonly CalculationService _calculationService;
+        private readonly DishStorageService _dishStorageService;
+        private readonly VisitorService _visitorService;
 
-        private static readonly List<CalculationResult> _calculations = new();
-        private static readonly object _lock = new();
-        private static int _nextId = 1;
-
-        public CalculationController(CalculationService calculationService)
+        public CalculationController(
+            CalculationService calculationService,
+            DishStorageService dishStorageService,
+            VisitorService visitorService)
         {
             _calculationService = calculationService;
+            _dishStorageService = dishStorageService;
+            _visitorService = visitorService;
         }
 
         /// <summary>
         /// Получение списка сохранённых блюд.
         /// </summary>
         /// <remarks>
-        /// Возвращает блюда, сохранённые в рацион,
-        /// с указанием их веса, калорийности, белков,
-        /// жиров и углеводов.
+        /// Возвращает блюда, сохранённые в рацион
+        /// текущего посетителя.
         /// </remarks>
         /// <response code="200">
         /// Список блюд успешно получен.
         /// </response>
         [HttpGet]
         [ProducesResponseType(typeof(List<CalculationResult>), 200)]
-        public ActionResult<List<CalculationResult>> Get()
+        public async Task<ActionResult<List<CalculationResult>>> Get()
         {
-            lock (_lock)
-            {
-                return Ok(_calculations.ToList());
-            }
+            var ownerKey = _visitorService.GetOwnerKey(HttpContext);
+
+            var dishes = await _dishStorageService.GetAsync(ownerKey);
+
+            return Ok(dishes);
         }
 
         /// <summary>
@@ -88,7 +92,8 @@ namespace NutriPlan.Controllers
         /// </summary>
         /// <remarks>
         /// Рассчитывает пищевую ценность блюда
-        /// и добавляет результат в список сохранённых блюд.
+        /// и сохраняет его вместе с ингредиентами
+        /// в рацион текущего посетителя.
         /// </remarks>
         /// <param name="request">
         /// Название блюда и список его ингредиентов.
@@ -102,7 +107,7 @@ namespace NutriPlan.Controllers
         [HttpPost("save")]
         [ProducesResponseType(typeof(CalculationResult), 200)]
         [ProducesResponseType(400)]
-        public ActionResult<CalculationResult> Save(
+        public async Task<ActionResult<CalculationResult>> Save(
             [FromBody] CalculationRequest request)
         {
             try
@@ -111,13 +116,15 @@ namespace NutriPlan.Controllers
                     request.DishName,
                     request.Ingredients);
 
-                lock (_lock)
-                {
-                    result.Id = _nextId++;
-                    _calculations.Add(result);
-                }
+                var ownerKey =
+                    _visitorService.GetOwnerKey(HttpContext);
 
-                return Ok(result);
+                var savedDish = await _dishStorageService.SaveAsync(
+                    ownerKey,
+                    result,
+                    request.Ingredients);
+
+                return Ok(savedDish);
             }
             catch (ArgumentException ex)
             {
@@ -132,8 +139,7 @@ namespace NutriPlan.Controllers
         /// Удаление блюда из рациона.
         /// </summary>
         /// <remarks>
-        /// Удаляет сохранённое блюдо по его уникальному
-        /// идентификатору.
+        /// Удаляет блюдо, принадлежащее текущему посетителю.
         /// </remarks>
         /// <param name="id">
         /// Идентификатор сохранённого блюда.
@@ -142,27 +148,25 @@ namespace NutriPlan.Controllers
         /// Блюдо успешно удалено.
         /// </response>
         /// <response code="404">
-        /// Блюдо с указанным идентификатором не найдено.
+        /// Блюдо не найдено в рационе посетителя.
         /// </response>
         [HttpDelete("{id}")]
         [ProducesResponseType(204)]
         [ProducesResponseType(404)]
-        public IActionResult Delete(int id)
+        public async Task<IActionResult> Delete(int id)
         {
-            lock (_lock)
+            var ownerKey = _visitorService.GetOwnerKey(HttpContext);
+
+            var deleted = await _dishStorageService.DeleteAsync(
+                ownerKey,
+                id);
+
+            if (!deleted)
             {
-                var dish = _calculations.Find(
-                    item => item.Id == id);
-
-                if (dish == null)
-                {
-                    return NotFound();
-                }
-
-                _calculations.Remove(dish);
-
-                return NoContent();
+                return NotFound();
             }
+
+            return NoContent();
         }
     }
 

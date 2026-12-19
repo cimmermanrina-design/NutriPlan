@@ -9,4 +9,5 @@ export interface Product {
   brand?: string
   imageUrl?: string | null
   source?: string
+  sourceProductId?: string
 }

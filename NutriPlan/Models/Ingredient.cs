@@ -11,6 +11,16 @@
         public int Id { get; set; }
 
         /// <summary>
+        /// Источник данных о продукте.
+        /// </summary>
+        public string? Source { get; set; }
+
+        /// <summary>
+        /// Исходный идентификатор продукта в каталоге.
+        /// </summary>
+        public string? SourceProductId { get; set; }
+
+        /// <summary>
         /// Название ингредиента.
         /// </summary>
         public string Name { get; set; } = string.Empty;

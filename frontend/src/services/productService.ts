@@ -1,9 +1,7 @@
 
 import type { Product } from '../types/Product'
 
-const API_URL = import.meta.env.DEV
-  ? (import.meta.env.VITE_API_URL || 'https://localhost:7223')
-  : ''
+const API_URL = ''
 
 export async function searchProducts(
   query: string,
@@ -35,9 +33,10 @@ export async function searchProducts(
   const products: Product[] = await response.json()
 
   return products.map(product => ({
-    ...product,
-    id: `off-${product.id}`,
-    category: 'Из внешней базы',
-    source: 'Open Food Facts'
-  }))
+  ...product,
+  sourceProductId: product.id,
+  id: `off-${product.id}`,
+  category: 'Из внешней базы',
+  source: 'Open Food Facts'
+}))
 }
